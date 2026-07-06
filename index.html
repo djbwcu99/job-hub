@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>David's Job Hub</title>
+<style>
+:root { color-scheme: light;
+  --bg:#f6f7f9; --card:#ffffff; --ink:#1a2233; --muted:#66707f; --line:#e3e7ee;
+  --blue:#2563eb; --blue-soft:#eff4ff; --green:#16794c; --green-soft:#e8f5ee;
+  --amber:#b45309; --amber-soft:#fef3e2; --red:#b91c1c; --red-soft:#fdecec;
+  --purple:#6d28d9; --purple-soft:#f1ebfd;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;padding:16px;max-width:1000px;margin:0 auto}
+h1{font-size:19px;font-weight:700}
+.sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12.5px;font-weight:600}
+.chip b{font-size:14px}
+.banner{border-radius:10px;padding:10px 14px;margin-bottom:12px;font-weight:600;cursor:pointer;display:none}
+.banner.red{display:block;background:var(--red-soft);color:var(--red);border:1px solid #f3c1c1}
+.banner.ok{display:block;background:var(--green-soft);color:var(--green);border:1px solid #bfe3cf}
+.tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:2px solid var(--line)}
+.tab{padding:8px 16px;border:none;background:none;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-2px}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab .n{background:var(--blue-soft);color:var(--blue);border-radius:10px;padding:1px 7px;font-size:11.5px;margin-left:4px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+.toolbar label{display:flex;align-items:center;gap:5px;color:var(--muted);font-weight:600}
+input[type=text],input[type=date],select,textarea{border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink)}
+input[type=range]{accent-color:var(--blue)}
+button{cursor:pointer;font-family:inherit}
+.btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 11px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:#1d4fd0;color:#fff}
+.btn.ghost{border:none;background:none;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-bottom:10px}
+.jobrow{display:flex;gap:13px;align-items:flex-start}
+.score{min-width:58px;text-align:center;border-radius:9px;padding:8px 4px 6px;font-weight:800;font-size:17px}
+.score small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.4px;margin-top:1px}
+.s-hi{background:var(--green-soft);color:var(--green)} .s-md{background:var(--blue-soft);color:var(--blue)}
+.s-lo{background:var(--amber-soft);color:var(--amber)} .s-xx{background:#f1f2f5;color:var(--muted)}
+.jt{font-size:14.5px;font-weight:700}
+.jt a{color:var(--ink);text-decoration:none} .jt a:hover{color:var(--blue);text-decoration:underline}
+.jm{color:var(--muted);font-size:12.5px;margin-top:2px}
+.fit{margin-top:7px;font-size:12.8px;color:#3a4354;background:#f8f9fb;border-left:3px solid var(--blue);border-radius:0 7px 7px 0;padding:7px 10px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.tag{font-size:11px;font-weight:700;border-radius:5px;padding:2px 7px}
+.t-rem{background:var(--green-soft);color:var(--green)} .t-loc{background:var(--blue-soft);color:var(--blue)}
+.t-src{background:#f1f2f5;color:var(--muted)} .t-ez{background:var(--purple-soft);color:var(--purple)}
+.t-sal{background:var(--amber-soft);color:var(--amber)}
+.jact{display:flex;gap:6px;flex-direction:column;align-items:stretch;min-width:86px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12.5px}
+th{background:#f1f3f7;text-align:left;padding:8px 9px;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+td{padding:7px 9px;border-top:1px solid var(--line);vertical-align:middle}
+td input[type=date]{font-size:11.5px;padding:3px 4px;max-width:118px}
+td select{font-size:12px;padding:3px 4px}
+.rem-item{display:flex;gap:11px;align-items:flex-start}
+.rem-ico{font-size:19px;line-height:1.2}
+.rem-t{font-weight:700} .rem-d{color:var(--muted);font-size:12.5px;margin-top:1px}
+.rem-p{margin-top:5px;font-size:12px;background:#f6f7f9;border-radius:6px;padding:5px 9px;color:var(--muted)}
+.rem-p b{color:var(--ink)}
+.urgent{border-left:4px solid var(--red)} .soon{border-left:4px solid var(--amber)} .fyi{border-left:4px solid var(--line)}
+.empty{text-align:center;color:var(--muted);padding:34px 10px}
+.src-status{font-size:11.5px;color:var(--muted);margin:0 0 10px 2px}
+.sec-h{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:16px 0 8px}
+dialog{border:none;border-radius:12px;padding:18px;max-width:480px;width:92%;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+dialog::backdrop{background:rgba(20,25,40,.35)}
+.frow{margin-bottom:9px} .frow label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:3px}
+.frow input,.frow select{width:100%}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px;margin-right:5px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:640px){.jobrow{flex-direction:column}.jact{flex-direction:row;min-width:0}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <h1>🎯 David's Job Hub</h1>
+    <div class="sub">Product Owner · Scrum Master · Agile Coach — Charlotte metro + Remote (US) · last 14 days</div>
+  </div>
+  <div class="stats" id="stats"></div>
+</div>
+
+<div class="banner" id="banner"></div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="matches" onclick="showTab('matches')">✨ Matches <span class="n" id="nMatches">…</span></button>
+  <button class="tab" data-tab="tracker" onclick="showTab('tracker')">📋 Tracker <span class="n" id="nTracker">0</span></button>
+  <button class="tab" data-tab="reminders" onclick="showTab('reminders')">🔔 Reminders <span class="n" id="nRem">0</span></button>
+</div>
+
+<div id="tab-matches">
+  <div class="src-status" id="srcStatus"><span class="spin"></span>Loading jobs…</div>
+  <div class="toolbar">
+    <label>Min rank <input type="range" id="fScore" min="1" max="10" step="1" value="5" oninput="saveFilters();renderMatches()"> <span id="fScoreV">5</span>/10</label>
+    <label><input type="checkbox" id="fRemote" onchange="saveFilters();renderMatches()"> Remote only</label>
+    <label><input type="checkbox" id="fLocal" onchange="saveFilters();renderMatches()"> Charlotte area only</label>
+    <label>Posted <select id="fAge" onchange="saveFilters();renderMatches()">
+      <option value="14">last 14 days</option><option value="7">last 7 days</option><option value="3">last 3 days</option>
+    </select></label>
+    <input type="text" id="fText" placeholder="Filter: title, company…" oninput="renderMatches()" style="flex:1;min-width:130px">
+    <button class="btn ghost" onclick="unhideAll()" title="Un-hide all hidden jobs">↺ Reset hidden</button>
+  </div>
+  <div id="matchList"></div>
+</div>
+
+<div id="tab-tracker" style="display:none">
+  <div class="toolbar">
+    <button class="btn primary" onclick="openAdd()">＋ Add job manually</button>
+    <button class="btn" onclick="exportCSV()">⬇ Export CSV</button>
+    <span style="color:var(--muted);font-size:12px">Statuses drive your reminders. Cover-letter and thank-you checkboxes feed the alert engine.</span>
+  </div>
+  <div id="trackerWrap"></div>
+</div>
+
+<div id="tab-reminders">
+  <div id="remList"></div>
+</div>
+
+<dialog id="addDlg">
+  <h3 style="margin-bottom:12px">Add a job</h3>
+  <div class="frow"><label>Company *</label><input type="text" id="aCompany"></div>
+  <div class="frow"><label>Role / Title *</label><input type="text" id="aTitle"></div>
+  <div class="frow"><label>Posting URL</label><input type="text" id="aUrl"></div>
+  <div class="frow"><label>Location</label><input type="text" id="aLoc" placeholder="Remote / Charlotte, NC"></div>
+  <div class="frow"><label>Salary (posted)</label><input type="text" id="aSal"></div>
+  <div class="frow"><label>Status</label><select id="aStatus"></select></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+    <button class="btn" onclick="document.getElementById('addDlg').close()">Cancel</button>
+    <button class="btn primary" onclick="addManual()">Add</button>
+  </div>
+</dialog>
+
+<script>
+var SB='https://ffutcddrgsqtsfnxzhpc.supabase.co/rest/v1/';
+var KEY='sb_publishable_T1I8d6PojAANithMVal5Xg_k6y6xPFC';
+var HDR={apikey:KEY, Authorization:'Bearer '+KEY, 'Content-Type':'application/json'};
+var Q = String.fromCharCode(39);
+var NL = String.fromCharCode(10);
+var BS = String.fromCharCode(92);
+async function api(path, opt){
+  opt = opt || {};
+  var r = await fetch(SB+path, Object.assign({}, opt, {headers: Object.assign({}, HDR, opt.headers||{})}));
+  if(!r.ok) throw new Error('API '+r.status);
+  var t = await r.text();
+  return t? JSON.parse(t) : null;
+}
+var STATUSES=['Researching','Applied','Screening','Interviewing','Offer','Rejected','Withdrawn'];
+var ST_COLOR={Researching:['#f1f2f5','#66707f'],Applied:['#eff4ff','#2563eb'],Screening:['#f1ebfd','#6d28d9'],Interviewing:['#fef3e2','#b45309'],Offer:['#e8f5ee','#16794c'],Rejected:['#fdecec','#b91c1c'],Withdrawn:['#f1f2f5','#9aa2ae']};
+var OPEN=['Researching','Applied','Screening','Interviewing','Offer'];
+var CLT=/charlotte|fort mill|pineville|rock hill|concord|huntersville|matthews|gastonia|cornelius|davidson|mooresville|indian trail|belmont|kannapolis|waxhaw|tega cay/i;
+var jobs=[], tracker=[], snoozeMap={}, lastRefresh='';
+function today(){return new Date().toISOString().slice(0,10)}
+function daysSince(d){return d?Math.floor((Date.now()-new Date(d+'T12:00').getTime())/864e5):null}
+function daysUntil(d){return d?-daysSince(d):null}
+var ESCMAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'};
+ESCMAP[Q]='&#39;';
+function esc(s){return String(s==null?'':s).replace(new RegExp('[&<>"'+Q+']','g'),function(c){return ESCMAP[c]})}
+function $(id){return document.getElementById(id)}
+function grade(s){return s>=8?['s-hi','GREAT']: s>=6?['s-md','GOOD']: s>=4?['s-lo','FAIR']:['s-xx','WEAK']}
+async function loadAll(){
+  try{
+    var j = await api('jobhub_jobs?select=*&order=score.desc,posted_days.asc');
+    var t = await api('jobhub_tracker?select=*&order=id.desc');
+    var s = await api('jobhub_snoozes?select=*');
+    var m = await api('jobhub_meta?k=eq.last_refresh&select=v');
+    jobs=j; tracker=t;
+    snoozeMap={}; s.forEach(function(x){snoozeMap[x.key]=new Date(x.until).getTime()});
+    lastRefresh = m[0]? new Date(m[0].v).toLocaleString() : '';
+    $('srcStatus').innerHTML='✅ '+jobs.filter(function(x){return !x.hidden}).length+' fresh jobs (posted ≤14 days) · ranked against your resume · updated '+esc(lastRefresh);
+    renderAll();
+  }catch(e){
+    $('srcStatus').innerHTML='⚠️ Could not load data — check your connection and refresh.';
+  }
+}
+function saveFilters(){
+  localStorage.setItem('djb.web.filters',JSON.stringify({score:+$('fScore').value,remote:$('fRemote').checked,local:$('fLocal').checked,age:$('fAge').value}));
+  $('fScoreV').textContent=$('fScore').value;
+}
+function loadFilters(){
+  try{var f=JSON.parse(localStorage.getItem('djb.web.filters')); if(!f)return;
+    $('fScore').value=(f.score!=null?f.score:5); $('fRemote').checked=!!f.remote; $('fLocal').checked=!!f.local; $('fAge').value=f.age||'14';
+    $('fScoreV').textContent=$('fScore').value;
+  }catch(e){}
+}
+var NONWORD=new RegExp('[^A-Za-z0-9_]+','g');
+function jkey(t,c){return String(t).toLowerCase().replace(NONWORD,' ').trim()+'|'+String(c).toLowerCase().replace(NONWORD,' ').trim()}
+function renderMatches(){
+  var min=+$('fScore').value, ro=$('fRemote').checked, lo=$('fLocal').checked, age=+$('fAge').value,
+      txt=($('fText').value||'').toLowerCase();
+  var trackedKeys={}; tracker.forEach(function(t){trackedKeys[jkey(t.title,t.company)]=1});
+  var list=jobs.filter(function(j){
+    return !j.hidden && j.score>=min && !trackedKeys[j.key] &&
+    (!ro||j.remote) && (!lo||CLT.test(j.location)) &&
+    (j.posted_days==null||j.posted_days<=age) &&
+    (!txt||(j.title+' '+j.company+' '+j.location).toLowerCase().indexOf(txt)>=0);
+  });
+  $('nMatches').textContent=list.length;
+  var el=$('matchList');
+  if(!jobs.length){el.innerHTML='<div class="card empty">Loading…</div>';return;}
+  if(!list.length){el.innerHTML='<div class="card empty">No matches at these filters — lower the min rank or clear filters.</div>';return;}
+  el.innerHTML=list.map(function(j){
+    var g=grade(j.score);
+    return '<div class="card"><div class="jobrow">'+
+      '<div class="score '+g[0]+'">'+j.score+'<span style="font-size:11px;font-weight:600">/10</span><small>'+g[1]+'</small></div>'+
+      '<div style="flex:1">'+
+        '<div class="jt">'+(j.url?'<a href="'+esc(j.url)+'" target="_blank" rel="noopener">'+esc(j.title)+' ↗</a>':esc(j.title))+'</div>'+
+        '<div class="jm">'+esc(j.company)+(j.location?' · '+esc(j.location):'')+(j.posted_days!=null?' · posted '+(j.posted_days===0?'today':j.posted_days+'d ago'):'')+'</div>'+
+        (j.fit_reason?'<div class="fit">'+esc(j.fit_reason)+'</div>':'')+
+        '<div class="tags">'+
+          (j.remote?'<span class="tag t-rem">Remote</span>':'')+(j.hybrid?'<span class="tag t-loc">Hybrid</span>':'')+
+          (!j.remote&&CLT.test(j.location||'')?'<span class="tag t-loc">Charlotte metro</span>':'')+
+          (j.salary_text?'<span class="tag t-sal">'+esc(j.salary_text)+'</span>':'')+
+          (j.easy?'<span class="tag t-ez">⚡ Easy Apply</span>':'')+
+          '<span class="tag t-src">'+esc(j.source)+'</span>'+
+        '</div>'+
+      '</div>'+
+      '<div class="jact">'+
+        '<button class="btn primary" onclick="trackJob('+Q+esc(j.key)+Q+')">＋ Track</button>'+
+        '<button class="btn ghost" onclick="hideJob('+Q+esc(j.key)+Q+')">Hide</button>'+
+      '</div>'+
+    '</div></div>';
+  }).join('');
+}
+async function hideJob(k){
+  var j=jobs.find(function(x){return x.key===k}); if(j) j.hidden=true; renderMatches();
+  try{await api('jobhub_jobs?key=eq.'+encodeURIComponent(k),{method:'PATCH',body:JSON.stringify({hidden:true})});}catch(e){}
+}
+async function unhideAll(){
+  jobs.forEach(function(j){j.hidden=false}); renderMatches();
+  try{await api('jobhub_jobs?hidden=eq.true',{method:'PATCH',body:JSON.stringify({hidden:false})});}catch(e){}
+}
+async function trackJob(key){
+  var j=jobs.find(function(x){return x.key===key}); if(!j) return;
+  var rec={company:j.company,title:j.title,url:j.url||'',location:j.location||(j.remote?'Remote':''),
+    salary:j.salary_text||'',score:j.score,source:j.source,status:'Researching',
+    date_added:today(),cover_letter:false,thank_you_sent:false,last_touch:today(),notes:'',fit_reason:j.fit_reason||''};
+  try{
+    var ins=await api('jobhub_tracker',{method:'POST',body:JSON.stringify(rec),headers:{Prefer:'return=representation'}});
+    tracker.unshift(ins[0]); renderAll(); showTab('tracker');
+  }catch(e){ alert('Could not save — try again.'); }
+}
+function openAdd(){
+  $('aStatus').innerHTML=STATUSES.map(function(s){return '<option>'+s+'</option>'}).join('');
+  $('addDlg').showModal();
+}
+async function addManual(){
+  function v(id){return $(id).value.trim()}
+  if(!v('aCompany')||!v('aTitle')) return;
+  var st=$('aStatus').value;
+  var rec={company:v('aCompany'),title:v('aTitle'),url:v('aUrl'),location:v('aLoc'),salary:v('aSal'),
+    score:null,source:'Manual',status:st,date_added:today(),date_applied:(st==='Applied'?today():null),
+    cover_letter:false,thank_you_sent:false,last_touch:today(),notes:''};
+  try{
+    var ins=await api('jobhub_tracker',{method:'POST',body:JSON.stringify(rec),headers:{Prefer:'return=representation'}});
+    tracker.unshift(ins[0]);
+    ['aCompany','aTitle','aUrl','aLoc','aSal'].forEach(function(id){$(id).value=''});
+    $('addDlg').close(); renderAll();
+  }catch(e){ alert('Could not save.'); }
+}
+async function upd(id, field, val){
+  var t=tracker.find(function(x){return x.id===id}); if(!t) return;
+  t[field]=val; t.last_touch=today();
+  var body={last_touch:t.last_touch};
+  body[field]=(val===''?null:val);
+  if(field==='status'&&val==='Applied'&&!t.date_applied){t.date_applied=today();body.date_applied=t.date_applied;}
+  renderAll();
+  try{await api('jobhub_tracker?id=eq.'+id,{method:'PATCH',body:JSON.stringify(body)});}catch(e){}
+}
+async function delJob(id){
+  tracker=tracker.filter(function(x){return x.id!==id}); renderAll();
+  try{await api('jobhub_tracker?id=eq.'+id,{method:'DELETE'});}catch(e){}
+}
+function renderTracker(){
+  $('nTracker').textContent=tracker.filter(function(t){return OPEN.indexOf(t.status)>=0}).length;
+  var el=$('trackerWrap');
+  if(!tracker.length){el.innerHTML='<div class="card empty">Nothing tracked yet. Hit <b>＋ Track</b> on a match, or add one manually.</div>';return;}
+  function updAttr(id, field, arg){ return 'upd('+id+','+Q+field+Q+','+arg+')'; }
+  el.innerHTML='<div style="overflow-x:auto"><table><thead><tr>'+
+    '<th>Company / Role</th><th>Status</th><th>Added</th><th>Applied</th><th>Cover ltr</th><th>Interview</th><th>Thank-you</th><th>Notes</th><th></th>'+
+  '</tr></thead><tbody>'+tracker.map(function(t){
+    var col=ST_COLOR[t.status]||ST_COLOR.Researching;
+    return '<tr>'+
+      '<td><b>'+(t.url?'<a href="'+esc(t.url)+'" target="_blank" style="color:var(--ink)">'+esc(t.company)+'</a>':esc(t.company))+'</b><br>'+
+        '<span style="color:var(--muted)">'+esc(t.title)+(t.salary?' · '+esc(t.salary):'')+(t.score!=null?' · '+t.score+'/10':'')+'</span></td>'+
+      '<td><select onchange="'+updAttr(t.id,'status','this.value')+'" style="background:'+col[0]+';color:'+col[1]+';font-weight:700;border-color:transparent">'+
+        STATUSES.map(function(s){return '<option '+(s===t.status?'selected':'')+'>'+s+'</option>'}).join('')+'</select></td>'+
+      '<td>'+esc(t.date_added||'')+'</td>'+
+      '<td><input type="date" value="'+esc(t.date_applied||'')+'" onchange="'+updAttr(t.id,'date_applied','this.value')+'"></td>'+
+      '<td style="text-align:center"><input type="checkbox" '+(t.cover_letter?'checked':'')+' onchange="'+updAttr(t.id,'cover_letter','this.checked')+'"></td>'+
+      '<td><input type="date" value="'+esc(t.interview_date||'')+'" onchange="'+updAttr(t.id,'interview_date','this.value')+'"></td>'+
+      '<td style="text-align:center"><input type="checkbox" '+(t.thank_you_sent?'checked':'')+' onchange="'+updAttr(t.id,'thank_you_sent','this.checked')+'"></td>'+
+      '<td><input type="text" value="'+esc(t.notes||'')+'" onchange="'+updAttr(t.id,'notes','this.value')+'" style="min-width:120px"></td>'+
+      '<td><button class="btn ghost" onclick="delJob('+t.id+')" title="Remove">✕</button></td>'+
+    '</tr>';
+  }).join('')+'</tbody></table></div>';
+}
+function exportCSV(){
+  var cols=['company','title','url','location','salary','score','source','status','date_added','date_applied','cover_letter','interview_date','thank_you_sent','last_touch','notes'];
+  var DQ=String.fromCharCode(34);
+  var csv=[cols.join(',')].concat(tracker.map(function(t){return cols.map(function(c){return DQ+String(t[c]==null?'':t[c]).split(DQ).join(DQ+DQ)+DQ}).join(',')})).join(NL);
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='job_tracker_'+today()+'.csv'; a.click();
+}
+function buildReminders(){
+  var rem=[];
+  tracker.forEach(function(t){
+    var who=t.company+' — '+t.title;
+    function push(lvl,ico,title,detail,prompt,sid){
+      var key=t.id+':'+sid;
+      if(snoozeMap[key]&&snoozeMap[key]>Date.now())return;
+      rem.push({lvl:lvl,ico:ico,title:title,detail:detail,prompt:prompt,key:key,tid:t.id});
+    }
+    var dInt=t.interview_date?daysUntil(t.interview_date):null;
+    if(t.interview_date&&dInt<=0&&!t.thank_you_sent&&OPEN.indexOf(t.status)>=0)
+      push('urgent','💌','Send a thank-you note — '+who,
+        'Interview was '+(dInt===0?'today':(-dInt)+' day(s) ago')+'. Thank-you notes land best within 24 hours.',
+        'Ask Claude: "Draft a thank-you note for my interview at '+t.company+'"','ty');
+    if(t.interview_date&&dInt>0&&dInt<=2&&OPEN.indexOf(t.status)>=0)
+      push('urgent','🎤','Interview in '+dInt+' day(s) — '+who,
+        'Prep now: company research, likely questions, your matched stories.',
+        'Ask Claude: "Prep me for my interview at '+t.company+'"','prep');
+    if(t.status==='Applied'&&daysSince(t.date_applied||t.date_added)>=7)
+      push('urgent','📮','Follow up — '+who,
+        'Applied '+daysSince(t.date_applied||t.date_added)+' days ago with no status change. A polite nudge doubles response rates.',
+        'Ask Claude: "Draft a follow-up email for my '+t.company+' application"','fu');
+    if(t.status==='Researching'&&!t.cover_letter)
+      push('soon','📝','Cover letter needed — '+who,
+        'Draft and tailor the cover letter before you apply, then tick the box in the tracker.',
+        'Ask Claude: "Draft a cover letter for '+t.title+' at '+t.company+'"','cl');
+    if(t.status==='Researching'&&daysSince(t.date_added)>=5)
+      push('soon','⏳','Decide: apply or drop — '+who,
+        'In Researching for '+daysSince(t.date_added)+' days. Postings close fast — make the call.',null,'triage');
+    if(t.status==='Offer')
+      push('urgent','🎉','Offer on the table — '+who,
+        'Respond promptly; research comps before negotiating.',
+        'Ask Claude: "Help me evaluate and negotiate the '+t.company+' offer"','offer');
+    if((t.status==='Screening'||t.status==='Interviewing')&&daysSince(t.last_touch)>=10)
+      push('soon','🕸️','Pipeline going stale — '+who,
+        'No activity logged in '+daysSince(t.last_touch)+' days. Check in with your contact.',null,'stale');
+  });
+  var order={urgent:0,soon:1,fyi:2};
+  rem.sort(function(a,b){return order[a.lvl]-order[b.lvl]});
+  return rem;
+}
+async function snoozeRem(key){
+  snoozeMap[key]=Date.now()+3*864e5; renderAll();
+  try{await api('jobhub_snoozes',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({key:key,until:new Date(snoozeMap[key]).toISOString()})});}catch(e){}
+}
+async function doneRem(key,tid){
+  var sid=key.split(':')[1]; var t=tracker.find(function(x){return x.id===tid});
+  if(t){
+    var body={last_touch:today()};
+    if(sid==='ty'){t.thank_you_sent=true;body.thank_you_sent=true;}
+    if(sid==='cl'){t.cover_letter=true;body.cover_letter=true;}
+    t.last_touch=today();
+    try{await api('jobhub_tracker?id=eq.'+tid,{method:'PATCH',body:JSON.stringify(body)});}catch(e){}
+  }
+  snoozeMap[key]=Date.now()+30*864e5;
+  try{await api('jobhub_snoozes',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({key:key,until:new Date(snoozeMap[key]).toISOString()})});}catch(e){}
+  renderAll();
+}
+function renderReminders(){
+  var rem=buildReminders();
+  $('nRem').textContent=rem.length;
+  var urgent=rem.filter(function(r){return r.lvl==='urgent'});
+  var b=$('banner');
+  if(urgent.length){b.className='banner red';b.innerHTML='🚨 '+urgent.length+' urgent item(s): '+esc(urgent.slice(0,2).map(function(r){return r.title}).join(' · '))+(urgent.length>2?' · …':'')+' — click to view';b.onclick=function(){showTab('reminders')};}
+  else if(tracker.length){b.className='banner ok';b.textContent='✅ No urgent actions — pipeline is current.';b.onclick=null;}
+  else b.className='banner';
+  var el=$('remList');
+  if(!rem.length){el.innerHTML='<div class="card empty">'+(tracker.length?'All clear. Reminders appear here automatically as your pipeline moves — thank-you notes after interviews, follow-ups after 7 quiet days, cover letters before applying.':'Track a few jobs first — reminders generate automatically from their status and dates.')+'</div>';return;}
+  function sec(title,items){return items.length?'<div class="sec-h">'+title+'</div>'+items.map(function(r){
+    return '<div class="card '+r.lvl+' rem-item">'+
+      '<div class="rem-ico">'+r.ico+'</div>'+
+      '<div style="flex:1">'+
+        '<div class="rem-t">'+esc(r.title)+'</div>'+
+        '<div class="rem-d">'+esc(r.detail)+'</div>'+
+        (r.prompt?'<div class="rem-p">💬 <b>'+esc(r.prompt)+'</b> — paste this into your Claude chat; it has your templates.</div>':'')+
+      '</div>'+
+      '<div class="jact">'+
+        '<button class="btn primary" onclick="doneRem('+Q+r.key+Q+','+r.tid+')">✓ Done</button>'+
+        '<button class="btn" onclick="snoozeRem('+Q+r.key+Q+')">Snooze 3d</button>'+
+      '</div>'+
+    '</div>';
+  }).join(''):''}
+  el.innerHTML=sec('🚨 Urgent — act today',rem.filter(function(r){return r.lvl==='urgent'}))+sec('🗓️ This week',rem.filter(function(r){return r.lvl==='soon'}));
+}
+function renderStats(){
+  var open=tracker.filter(function(t){return OPEN.indexOf(t.status)>=0});
+  function c(s){return tracker.filter(function(t){return t.status===s}).length}
+  $('stats').innerHTML=
+    '<span class="chip">✨ <b>'+jobs.filter(function(j){return !j.hidden}).length+'</b> jobs</span>'+
+    '<span class="chip">📋 <b>'+open.length+'</b> in pipeline</span>'+
+    '<span class="chip">📮 <b>'+c('Applied')+'</b> applied</span>'+
+    '<span class="chip">🎤 <b>'+(c('Screening')+c('Interviewing'))+'</b> interviewing</span>';
+}
+function showTab(t){
+  ['matches','tracker','reminders'].forEach(function(x){
+    $('tab-'+x).style.display=(x===t?'block':'none');
+    document.querySelector('.tab[data-tab='+x+']').classList.toggle('active',x===t);
+  });
+}
+function renderAll(){renderStats();renderMatches();renderTracker();renderReminders();}
+loadFilters();
+renderAll();
+loadAll();
+</script>
+</body>
+</html>
