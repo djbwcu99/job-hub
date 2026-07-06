@@ -94,6 +94,7 @@ dialog::backdrop{background:rgba(20,25,40,.35)}
   <button class="tab" data-tab="reminders" onclick="showTab('reminders')">🔔 Reminders <span class="n" id="nRem">0</span></button>
   <button class="tab" data-tab="declined" onclick="showTab('declined')">🚫 Declined <span class="n" id="nDeclined">0</span></button>
   <button class="tab" data-tab="companies" onclick="showTab('companies')">🏢 Companies <span class="n" id="nCompanies">0</span></button>
+  <button class="tab" data-tab="targets" onclick="showTab('targets')">🎯 Target Cos <span class="n" id="nTargets">0</span></button>
 </div>
 
 <div id="tab-matches">
@@ -102,6 +103,7 @@ dialog::backdrop{background:rgba(20,25,40,.35)}
     <label>Min rank <input type="range" id="fScore" min="1" max="10" step="1" value="5" oninput="saveFilters();renderMatches()"> <span id="fScoreV">5</span>/10</label>
     <label><input type="checkbox" id="fRemote" onchange="saveFilters();renderMatches()"> Remote only</label>
     <label><input type="checkbox" id="fLocal" onchange="saveFilters();renderMatches()"> Charlotte area only</label>
+    <label title="Banks & financial employers are hidden by default"><input type="checkbox" id="fBanks" onchange="saveFilters();renderMatches()"> Show banks/financial</label>
     <label>Posted <select id="fAge" onchange="saveFilters();renderMatches()">
       <option value="21">last 21 days</option><option value="14">last 14 days</option><option value="7">last 7 days</option><option value="3">last 3 days</option>
     </select></label>
@@ -136,6 +138,13 @@ dialog::backdrop{background:rgba(20,25,40,.35)}
   <div id="companyList"></div>
 </div>
 
+<div id="tab-targets" style="display:none">
+  <div class="toolbar">
+    <span style="color:var(--muted);font-size:12px">🎯 Insurance & original-tracker companies you're watching (incl. the ChristianTechJobs board). Ranked matches show when found in the current pull; otherwise use the careers-page link. Ask Claude for a "target company sweep" to refresh.</span>
+  </div>
+  <div id="targetList"></div>
+</div>
+
 <dialog id="addDlg">
   <h3 style="margin-bottom:12px">Add a job</h3>
   <div class="frow"><label>Company *</label><input type="text" id="aCompany"></div>
@@ -167,6 +176,8 @@ const STATUSES=['Researching','Applied','Screening','Interviewing','Offer','Reje
 const ST_COLOR={Researching:['#f1f2f5','#66707f'],Applied:['#eff4ff','#2563eb'],Screening:['#f1ebfd','#6d28d9'],Interviewing:['#fef3e2','#b45309'],Offer:['#e8f5ee','#16794c'],Rejected:['#fdecec','#b91c1c'],Withdrawn:['#f1f2f5','#9aa2ae']};
 const OPEN=['Researching','Applied','Screening','Interviewing','Offer'];
 const CLT=/charlotte|fort mill|pineville|rock hill|concord|huntersville|matthews|gastonia|cornelius|davidson|mooresville|indian trail|belmont|kannapolis|waxhaw|tega cay/i;
+const BANK=/bank of america|wells fargo|\bally\b|synchrony|jpmorgan|jp ?morgan|\bchase\b|citibank|citigroup|\bciti\b|goldman|morgan stanley|u\.?s\.? ?bancorp|\bpnc\b|regions bank|fifth third|truist|first citizens|\bhsbc\b|barclays|capital one|\bbank\b|\bbanking\b/i;
+const isBank=j=>BANK.test((j.company||'')+' '+(j.title||''));
 let jobs=[], tracker=[], companies=[], snoozeMap={}, lastRefresh='';
 const today=()=>new Date().toISOString().slice(0,10);
 const daysSince=d=>d?Math.floor((Date.now()-new Date(d+'T12:00').getTime())/864e5):null;
@@ -197,12 +208,12 @@ async function loadAll(){
 
 /* ============ FILTERS ============ */
 function saveFilters(){
-  localStorage.setItem('djb.web.filters',JSON.stringify({score:+$('fScore').value,remote:$('fRemote').checked,local:$('fLocal').checked,age:$('fAge').value}));
+  localStorage.setItem('djb.web.filters',JSON.stringify({score:+$('fScore').value,remote:$('fRemote').checked,local:$('fLocal').checked,age:$('fAge').value,banks:$('fBanks').checked}));
   $('fScoreV').textContent=$('fScore').value;
 }
 function loadFilters(){
   try{const f=JSON.parse(localStorage.getItem('djb.web.filters')); if(!f)return;
-    $('fScore').value=f.score??5; $('fRemote').checked=!!f.remote; $('fLocal').checked=!!f.local; $('fAge').value=f.age||'21';
+    $('fScore').value=f.score??5; $('fRemote').checked=!!f.remote; $('fLocal').checked=!!f.local; $('fAge').value=f.age||'21'; $('fBanks').checked=!!f.banks;
     $('fScoreV').textContent=$('fScore').value;
   }catch(e){}
 }
@@ -211,11 +222,12 @@ function loadFilters(){
 const jkey=(t,c)=>(String(t).toLowerCase().replace(/\W+/g,' ').trim()+'|'+String(c).toLowerCase().replace(/\W+/g,' ').trim());
 function renderMatches(){
   const min=+$('fScore').value, ro=$('fRemote').checked, lo=$('fLocal').checked, age=+$('fAge').value,
-        txt=($('fText').value||'').toLowerCase();
+        sb=$('fBanks').checked, txt=($('fText').value||'').toLowerCase();
   const trackedKeys={}; tracker.forEach(t=>trackedKeys[jkey(t.title,t.company)]=1);
   const list=jobs.filter(j=>
     !j.hidden && j.score>=min && !trackedKeys[j.key] &&
     (!ro||j.remote) && (!lo||CLT.test(j.location)) &&
+    (sb||!isBank(j)) &&
     (j.posted_days==null||j.posted_days<=age) &&
     (!txt||(j.title+' '+j.company+' '+j.location).toLowerCase().includes(txt))
   );
@@ -237,6 +249,7 @@ function renderMatches(){
             ${!j.remote&&CLT.test(j.location||'')?'<span class="tag t-loc">Charlotte metro</span>':''}
             ${j.salary_text?'<span class="tag t-sal">'+esc(j.salary_text)+'</span>':''}
             ${j.easy?'<span class="tag t-ez">⚡ Easy Apply</span>':''}
+            ${isBank(j)?'<span class="tag" style="background:#fde8e8;color:#b91c1c">🏦 Bank/Fin</span>':''}
             <span class="tag t-src">${esc(j.source)}</span>
           </div>
         </div>
@@ -440,13 +453,22 @@ async function removeCompany(id){
   companies=companies.filter(c=>c.id!==id); renderCompanies();
   try{await api('jobhub_companies?id=eq.'+id,{method:'DELETE'});}catch(e){}
 }
-function renderCompanies(){
-  const el=$('companyList'); if(!el) return;
+function renderCompanies(){ renderCompanyGroup('charlotte','companyList','nCompanies'); }
+function renderTargetCompanies(){ renderCompanyGroup('target','targetList','nTargets'); }
+function renderCompanyGroup(cat, elId, counterId){
+  const el=$(elId); if(!el) return;
   const trackedKeys={}; tracker.forEach(t=>trackedKeys[jkey(t.title,t.company)]=1);
+  const cos=companies.filter(c=> cat==='target' ? c.category==='target' : c.category!=='target');
   let total=0;
-  el.innerHTML=companies.map(c=>{
-    let re; try{ re=new RegExp(c.pattern||c.name,'i'); }catch(e){ re=new RegExp(c.name.replace(/[^\w ]/g,''),'i'); }
-    const list=jobs.filter(j=>!j.hidden && !trackedKeys[j.key] && re.test(j.company||''));
+  el.innerHTML=cos.map(c=>{
+    let list;
+    if((c.pattern||'').startsWith('source:')){
+      const src=c.pattern.slice(7);
+      list=jobs.filter(j=>!j.hidden && !trackedKeys[j.key] && (j.source||'')===src);
+    } else {
+      let re; try{ re=new RegExp(c.pattern||c.name,'i'); }catch(e){ re=new RegExp(c.name.replace(/[^\w ]/g,''),'i'); }
+      list=jobs.filter(j=>!j.hidden && !trackedKeys[j.key] && re.test(j.company||''));
+    }
     total+=list.length;
     const cards=list.map(j=>{
       const [cls,lbl]=grade(j.score);
@@ -473,7 +495,7 @@ function renderCompanies(){
       ${list.length? cards : '<div style="color:var(--muted);font-size:12.5px;margin-top:8px">No matching openings in the current pull — check the careers page, or ask Claude for a company sweep.</div>'}
     </div>`;
   }).join('');
-  $('nCompanies').textContent=total;
+  $(counterId).textContent=total;
 }
 
 /* ============ SHELL ============ */
@@ -487,12 +509,12 @@ function renderStats(){
     '<span class="chip">🎤 <b>'+(c('Screening')+c('Interviewing'))+'</b> interviewing</span>';
 }
 function showTab(t){
-  ['matches','tracker','reminders','declined','companies'].forEach(x=>{
+  ['matches','tracker','reminders','declined','companies','targets'].forEach(x=>{
     $('tab-'+x).style.display=x===t?'block':'none';
     document.querySelector('.tab[data-tab='+x+']').classList.toggle('active',x===t);
   });
 }
-function renderAll(){renderStats();renderMatches();renderTracker();renderReminders();renderDeclined();renderCompanies();}
+function renderAll(){renderStats();renderMatches();renderTracker();renderReminders();renderDeclined();renderCompanies();renderTargetCompanies();}
 
 loadFilters();
 renderAll();
